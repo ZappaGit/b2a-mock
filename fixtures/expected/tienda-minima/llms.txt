@@ -1,0 +1,19 @@
+# Tienda Sintética Demo
+
+> Comercio ficticio para pruebas de agentes de compra.
+
+Datos sintéticos: este sitio es una simulación para pruebas de agentes y no vende productos reales.
+
+## Productos
+
+- [Cafetera de demostración](https://tienda.example.com/productos/demo-001): Cafetera ficticia para pruebas de agentes. Precio: 49.90 EUR. Disponibilidad: InStock.
+- [Molinillo de demostración](https://tienda.example.com/productos/demo-002): Molinillo ficticio para pruebas de agentes. Precio: 29.00 EUR. Disponibilidad: LimitedAvailability.
+
+## Políticas
+
+- [Política de devoluciones](https://tienda.example.com/devoluciones): Devolución gratuita en 30 días.
+- [Política de envíos](https://tienda.example.com/envios): Envío en 2-4 días laborables.
+
+## Optional
+
+- [Datos estructurados (JSON-LD)](https://tienda.example.com/structured-data.jsonld): Descripción legible por máquina del negocio y sus productos.

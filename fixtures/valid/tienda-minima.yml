@@ -1,0 +1,56 @@
+# Definición sintética de ejemplo. Solo dominios reservados (RFC 2606): no hay datos reales.
+schema_version: 1
+business:
+  name: Tienda Sintética Demo
+  description: Comercio ficticio para pruebas de agentes de compra.
+  url: https://tienda.example.com
+  contact:
+    email: contacto@tienda.example.com
+tax:
+  jurisdiction: ES
+  type: VAT
+  rate_percent: 21
+  prices_include_tax: true
+products:
+  - sku: DEMO-001
+    name: Cafetera de demostración
+    description: Cafetera ficticia para pruebas de agentes.
+    url: https://tienda.example.com/productos/demo-001
+    price:
+      amount: 49.90
+      currency: EUR
+    availability: https://schema.org/InStock
+    fulfillment: shipping
+  - sku: DEMO-002
+    name: Molinillo de demostración
+    description: Molinillo ficticio para pruebas de agentes.
+    url: https://tienda.example.com/productos/demo-002
+    price:
+      amount: 29.00
+      currency: EUR
+    availability: https://schema.org/LimitedAvailability
+    fulfillment: pickup
+policies:
+  return:
+    days: 30
+    url: https://tienda.example.com/devoluciones
+    summary: Devolución gratuita en 30 días.
+  shipping:
+    url: https://tienda.example.com/envios
+    regions: [ES]
+    handling_days: 2
+    cost:
+      amount: 4.95
+      currency: EUR
+    summary: Envío en 2-4 días laborables.
+checkout:
+  approval_mode: manual
+  idempotency:
+    header: Idempotency-Key
+enums:
+  approval_mode: [auto, manual, threshold]
+  fulfillment_type: [shipping, pickup]
+agent_access:
+  policy: allow
+  agents: [GPTBot, ClaudeBot, PerplexityBot]
+  disallow_paths: [/checkout]

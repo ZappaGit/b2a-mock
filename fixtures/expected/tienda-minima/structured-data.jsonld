@@ -1,0 +1,121 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "OnlineStore",
+      "@id": "https://tienda.example.com/#organization",
+      "name": "Tienda Sintética Demo",
+      "description": "Comercio ficticio para pruebas de agentes de compra.",
+      "url": "https://tienda.example.com",
+      "email": "contacto@tienda.example.com"
+    },
+    {
+      "@type": "Product",
+      "@id": "https://tienda.example.com/productos/demo-001#product",
+      "sku": "DEMO-001",
+      "name": "Cafetera de demostración",
+      "description": "Cafetera ficticia para pruebas de agentes.",
+      "url": "https://tienda.example.com/productos/demo-001",
+      "offers": {
+        "@type": "Offer",
+        "url": "https://tienda.example.com/productos/demo-001",
+        "price": "49.90",
+        "priceCurrency": "EUR",
+        "availability": "https://schema.org/InStock",
+        "priceSpecification": {
+          "@type": "UnitPriceSpecification",
+          "price": "49.90",
+          "priceCurrency": "EUR",
+          "valueAddedTaxIncluded": true
+        },
+        "seller": {
+          "@id": "https://tienda.example.com/#organization"
+        },
+        "hasMerchantReturnPolicy": {
+          "@type": "MerchantReturnPolicy",
+          "applicableCountry": "ES",
+          "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+          "merchantReturnDays": 30,
+          "merchantReturnLink": "https://tienda.example.com/devoluciones"
+        },
+        "shippingDetails": {
+          "@type": "OfferShippingDetails",
+          "shippingRate": {
+            "@type": "MonetaryAmount",
+            "value": "4.95",
+            "currency": "EUR"
+          },
+          "shippingDestination": [
+            {
+              "@type": "DefinedRegion",
+              "addressCountry": "ES"
+            }
+          ],
+          "deliveryTime": {
+            "@type": "ShippingDeliveryTime",
+            "handlingTime": {
+              "@type": "QuantitativeValue",
+              "minValue": 0,
+              "maxValue": 2,
+              "unitCode": "DAY"
+            }
+          }
+        }
+      }
+    },
+    {
+      "@type": "Product",
+      "@id": "https://tienda.example.com/productos/demo-002#product",
+      "sku": "DEMO-002",
+      "name": "Molinillo de demostración",
+      "description": "Molinillo ficticio para pruebas de agentes.",
+      "url": "https://tienda.example.com/productos/demo-002",
+      "offers": {
+        "@type": "Offer",
+        "url": "https://tienda.example.com/productos/demo-002",
+        "price": "29.00",
+        "priceCurrency": "EUR",
+        "availability": "https://schema.org/LimitedAvailability",
+        "priceSpecification": {
+          "@type": "UnitPriceSpecification",
+          "price": "29.00",
+          "priceCurrency": "EUR",
+          "valueAddedTaxIncluded": true
+        },
+        "seller": {
+          "@id": "https://tienda.example.com/#organization"
+        },
+        "hasMerchantReturnPolicy": {
+          "@type": "MerchantReturnPolicy",
+          "applicableCountry": "ES",
+          "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+          "merchantReturnDays": 30,
+          "merchantReturnLink": "https://tienda.example.com/devoluciones"
+        },
+        "shippingDetails": {
+          "@type": "OfferShippingDetails",
+          "shippingRate": {
+            "@type": "MonetaryAmount",
+            "value": "4.95",
+            "currency": "EUR"
+          },
+          "shippingDestination": [
+            {
+              "@type": "DefinedRegion",
+              "addressCountry": "ES"
+            }
+          ],
+          "deliveryTime": {
+            "@type": "ShippingDeliveryTime",
+            "handlingTime": {
+              "@type": "QuantitativeValue",
+              "minValue": 0,
+              "maxValue": 2,
+              "unitCode": "DAY"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

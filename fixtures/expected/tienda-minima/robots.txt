@@ -1,0 +1,15 @@
+# Generado por b2a-mock a partir de datos sintéticos. No declara conformidad con ningún protocolo.
+
+User-agent: GPTBot
+Allow: /
+Disallow: /checkout
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /checkout
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /checkout
+
+Sitemap: https://tienda.example.com/sitemap.xml
