@@ -1,6 +1,6 @@
 # ADR-001 — CLI y mock de negocio para agentes de compra (B2A)
 
-- **Estado:** Propuesto. Pendiente de aceptación del usuario.
+- **Estado:** Aceptado el 2026-12-14. Fase 1 implementada; fases 2 y 3 pendientes.
 - **Fecha:** 2026-12-14
 - **Origen:** trasladado desde `izmaResolution/adr/REPO-026-laboratorio-b2a-mock-de-comercio-agentico.md`, donde se
   redactó como propuesta de laboratorio nuevo. El usuario decidió que vive en repositorio propio.
@@ -54,14 +54,35 @@
 - **D5. Sin secretos en la imagen.** El README indica que el contenedor no es una pasarela real de pagos y no debe
   desplegarse con credenciales reales.
 
+### Decisiones tomadas en la fase 1
+
+- **D6. Formato de definición: YAML.** JSON también carga. Sin alias, sin claves duplicadas y hasta 1 MiB.
+- **D7. Los 8 puntos de `b2a audit` son un supuesto propio**, porque ni este ADR ni businesstoagent.com los
+  enumeran. Son dinámicos: la sección opcional `audit:` del fichero desactiva puntos, cambia su severidad o añade
+  puntos propios con comprobaciones de un conjunto cerrado. Los puntos que no se pueden comprobar con ficheros
+  estáticos salen como `no_aplica_fase_1` y nunca cuentan como aprobados.
+- **D8. Solo datos sintéticos, reforzado en el esquema.** Las URL y los correos usan dominios reservados (RFC 2606 y
+  RFC 6761). La tabla jurisdicción, moneda e impuesto y la lista de agentes de IA son supuestos propios.
+- **D9. Códigos de salida del CLI.** `0` éxito; `1` definición inválida o algún punto en `fail`; `2` uso, entrada y
+  salida, o error inesperado. Los avisos nunca hacen fallar.
+- **D10. Invariante y topes.** Toda definición que `validate` acepta produce ficheros que el audit por defecto no
+  marca como fallo. El esquema acota el tamaño (500 productos, 250 regiones, 100 valores por enum) y `validate`
+  informa de los 100 primeros errores.
+
+## Decisiones resueltas
+
+- **Lenguaje.** TypeScript sobre Node.js 22.12 o superior (Zod 4, Commander, yaml, Vitest, npm). Python queda descartado.
+- **Alojamiento del repositorio.** GitHub, privado: `ZappaGit/b2a-mock`.
+
 ## Decisiones abiertas
 
-- **Lenguaje.** Propuesto TypeScript sobre Node.js (Zod, Commander, Vitest). Alternativa: Python con FastAPI y el SDK
-  de MCP en Python.
-- **Protocolo a imitar primero.** Propuesto ACP por tener especificación publicada. UCP queda para una versión posterior.
-- **Alojamiento del repositorio.** Local por ahora. Pendiente decidir si se crea en GitHub (privado).
+- **Protocolo a imitar primero.** Propuesto ACP por tener especificación publicada. UCP queda para una versión
+  posterior. El mock debe poder intercambiar ACP y UCP: la fase 1 es neutral y no implementa ninguno. Se decide al
+  empezar la fase 2, tras leer y fijar la versión de la especificación.
 
 ## Consecuencias
 
 - Antes de implementar la fase 2, leer y citar con versión las especificaciones de ACP y UCP.
 - Cada entrega lleva la lista de cambios y, para cada uno, su finalidad.
+- Antes de cerrar la fase 2, abordar los seguimientos de la fase 1 recogidos en [AGENTS.md](../AGENTS.md), en especial
+  la escritura atómica de `b2a build`.
