@@ -92,3 +92,11 @@ const priceAmount = z
   .refine(hasAtMostTwoDecimals, { error: 'debe tener como máximo 2 decimales' });
 
 export const money = z.strictObject({ amount: priceAmount, currency: currencyCode });
+
+export const identifier = z
+  .string()
+  .regex(/^[a-z][a-z0-9_]{0,39}$/, 'debe empezar por una letra minúscula y usar solo minúsculas, números o _');
+
+export const sku = z
+  .string()
+  .regex(/^[A-Za-z0-9._-]{1,64}$/, 'solo admite letras, números, punto, guion y guion bajo (máximo 64)');

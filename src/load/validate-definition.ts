@@ -2,6 +2,7 @@ import { checkAuditSection } from '../schema/rules/audit-section.js';
 import { checkEnumReferences } from '../schema/rules/enum-references.js';
 import { checkIdempotency, idempotencyWarnings } from '../schema/rules/idempotency.js';
 import { checkSameOrigin } from '../schema/rules/same-origin.js';
+import { checkScenarios } from '../schema/rules/scenarios.js';
 import { checkTaxCurrency } from '../schema/rules/tax-currency.js';
 import { validateStructure, type Definition } from '../schema/definition.js';
 import { formatPath, type ValidationIssue } from './format-issues.js';
@@ -28,6 +29,7 @@ function runRules(raw: unknown): ValidationIssue[] {
     ...checkIdempotency(raw),
     ...checkEnumReferences(raw),
     ...checkSameOrigin(raw),
+    ...checkScenarios(raw),
   ];
 }
 

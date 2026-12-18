@@ -3,12 +3,15 @@ import { es } from 'zod/locales';
 import { fromZodIssues, type ValidationIssue } from '../load/format-issues.js';
 import { auditSectionSchema } from './audit.js';
 import { availabilitySchema } from './availability.js';
+import { scenariosSchema } from './scenarios.js';
 import {
   countryCode,
+  identifier,
   money,
   reservedEmail,
   reservedHttpsUrl,
   singleLineText,
+  sku,
 } from './primitives.js';
 
 z.config(es());
@@ -29,12 +32,6 @@ const tooManyMessage = (max: number): string => `no puede tener más de ${max} e
 const TAX_TYPES = ['VAT', 'SALES_TAX', 'GST', 'NONE'] as const;
 const ACCESS_POLICIES = ['allow', 'disallow'] as const;
 
-const identifier = z
-  .string()
-  .regex(/^[a-z][a-z0-9_]{0,39}$/, 'debe empezar por una letra minúscula y usar solo minúsculas, números o _');
-const sku = z
-  .string()
-  .regex(/^[A-Za-z0-9._-]{1,64}$/, 'solo admite letras, números, punto, guion y guion bajo (máximo 64)');
 const headerName = z
   .string()
   .regex(/^[A-Za-z0-9-]{1,64}$/, 'debe ser un nombre de cabecera HTTP: letras, números y guiones');
@@ -128,6 +125,7 @@ const definitionSchema = z.strictObject({
     z.array(identifier).min(1, 'debe tener al menos un valor').max(MAX_ENUM_VALUES, tooManyMessage(MAX_ENUM_VALUES)),
   ),
   agent_access: agentAccessSchema.optional(),
+  scenarios: scenariosSchema.optional(),
   audit: auditSectionSchema.optional(),
 });
 

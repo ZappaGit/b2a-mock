@@ -45,8 +45,9 @@ function buildProgram(output: Output, state: RunState): Command {
     .description('Genera JSON-LD, llms.txt, robots.txt y sitemap.xml desde una definición válida')
     .argument('<fichero>', 'fichero de definición (YAML o JSON)')
     .requiredOption('--out <carpeta>', 'carpeta donde se escriben los ficheros generados')
-    .action(async (file: string, options: { out: string }) => {
-      state.exitCode = await runBuild(file, options.out, output);
+    .option('--scenario <id>', 'aplica un escenario de la definición a los ficheros generados')
+    .action(async (file: string, options: { out: string; scenario?: string }) => {
+      state.exitCode = await runBuild(file, options.out, output, options.scenario);
     });
 
   program

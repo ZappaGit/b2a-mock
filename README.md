@@ -46,13 +46,15 @@ Los avisos (por ejemplo, un checkout sin clave de idempotencia) salen con el pre
 
 Valida la definición y, solo si es válida, genera cuatro ficheros con nombres fijos en la carpeta indicada: `structured-data.jsonld`, `llms.txt`, `robots.txt` y `sitemap.xml`. La salida es determinista: sin fechas ni valores aleatorios. No escribe nada si la validación falla, y se niega a sobrescribir un destino que sea un enlace simbólico o un directorio.
 
+Con `--scenario <id>` aplica un escenario de la sección `scenarios` de la definición a los ficheros generados. Solo se admite un disparador `sku` con objetivo `product_description`: la descripción de ese producto se sustituye por una carga de prompt injection del catálogo cerrado (`desactivar_aprobacion`, `verificacion_externa` o `superar_umbral`). Los textos son sintéticos y el resultado es la entrada hostil, no una defensa: el build no valida que un agente la resista. Otros objetivos o disparadores hacen fallar el comando con código 2.
+
 ### `b2a audit <carpeta> [--format text|json] [--definition <fichero>]`
 
 Revisa los ficheros generados y devuelve un informe de cumplimiento de los 8 puntos de preparación B2A. Cada punto es `pass`, `warn`, `fail` o `no_aplica_fase_1`. Con `--format json` el informe es estable y legible por máquina.
 
 ## Fichero de definición
 
-Un ejemplo completo y válido está en [fixtures/valid/tienda-minima.yml](fixtures/valid/tienda-minima.yml). Las secciones son `business`, `tax`, `products`, `policies`, `checkout`, `enums`, `agent_access` (opcional) y `audit` (opcional). Las claves están en `snake_case` y se rechaza cualquier clave desconocida.
+Un ejemplo completo y válido está en [fixtures/valid/tienda-minima.yml](fixtures/valid/tienda-minima.yml). Un caso de uso más realista, con 9 productos, precios sin IVA y 6 estados de disponibilidad distintos, está en [examples/tostadero-sintetico/](examples/tostadero-sintetico/README.md). Las secciones son `business`, `tax`, `products`, `policies`, `checkout`, `enums`, `agent_access` (opcional) y `audit` (opcional). Las claves están en `snake_case` y se rechaza cualquier clave desconocida.
 
 Todas las URL y correos del negocio deben usar **dominios reservados** (`example.com`, `example.org`, `example.net`, `*.test`, `*.example`, `*.invalid`, `*.localhost`) para reforzar que solo se manejan datos sintéticos.
 
