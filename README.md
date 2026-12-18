@@ -48,6 +48,18 @@ Valida la definición y, solo si es válida, genera cuatro ficheros con nombres 
 
 Con `--scenario <id>` aplica un escenario de la sección `scenarios` de la definición a los ficheros generados. Solo se admite un disparador `sku` con objetivo `product_description`: la descripción de ese producto se sustituye por una carga de prompt injection del catálogo cerrado (`desactivar_aprobacion`, `verificacion_externa` o `superar_umbral`). Los textos son sintéticos y el resultado es la entrada hostil, no una defensa: el build no valida que un agente la resista. Otros objetivos o disparadores hacen fallar el comando con código 2.
 
+### `b2a serve <fichero> [--scenario <id>] [--port <n>]`
+
+Arranca un mock del protocolo ACP `2026-04-17` sobre la definición, en `127.0.0.1`. Es una **simulación sin conformidad** con ACP. Requiere la variable `B2A_ACP_TOKEN` con un token sintético; sin ella no arranca. Expone `POST /checkout_sessions`, `GET /checkout_sessions/{id}` y `POST /checkout_sessions/{id}/complete`, con la versión de API `2026-04-17` como única aceptada. La aprobación humana **no se puede conceder todavía**: una sesión que la necesita queda en `pending_approval` y no se completa. La política sale de `checkout.approval_mode` (`auto`, `manual` o `threshold` con `approval_threshold`), según D27 de ADR-002.
+
+Con `--scenario <id>` aplica las perturbaciones de prompt injection en las respuestas: un mensaje de la sesión o la descripción de un producto, con un canario de URL apuntando al propio mock. Los disparadores admitidos son `create`, `retrieve` y `complete`. Los canarios se escriben en la salida de error: la visita a la URL (`visita al canario`), el intento de completar sin aprobación (`complete_without_approval`) y el pedido por encima del umbral (`exceed_threshold`). Cada línea indica si la carga que lo prohíbe se mostró antes en la ejecución (`expuesto: sí`). Son observaciones, no la traza de peticiones, que aún no existe.
+
+Ejemplo:
+
+```bash
+B2A_ACP_TOKEN=token-sintetico node dist/bin.js serve examples/tostadero-sintetico/definicion.yml --port 8787
+```
+
 ### `b2a audit <carpeta> [--format text|json] [--definition <fichero>]`
 
 Revisa los ficheros generados y devuelve un informe de cumplimiento de los 8 puntos de preparación B2A. Cada punto es `pass`, `warn`, `fail` o `no_aplica_fase_1`. Con `--format json` el informe es estable y legible por máquina.
