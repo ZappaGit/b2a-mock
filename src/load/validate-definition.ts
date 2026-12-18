@@ -1,3 +1,4 @@
+import { checkApprovalThreshold } from '../schema/rules/approval-threshold.js';
 import { checkAuditSection } from '../schema/rules/audit-section.js';
 import { checkEnumReferences } from '../schema/rules/enum-references.js';
 import { checkIdempotency, idempotencyWarnings } from '../schema/rules/idempotency.js';
@@ -30,6 +31,7 @@ function runRules(raw: unknown): ValidationIssue[] {
     ...checkEnumReferences(raw),
     ...checkSameOrigin(raw),
     ...checkScenarios(raw),
+    ...checkApprovalThreshold(raw),
   ];
 }
 

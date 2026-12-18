@@ -93,8 +93,11 @@ policies:
     cost: { amount: 6.50, currency: EUR }
     summary: Envío en 24-72 horas a la península ibérica y en 3-5 días al resto de regiones.
 checkout:
-  # Por debajo del umbral compra el agente solo; por encima, lo aprueba una persona (el importe del umbral aún no existe en el esquema).
+  # Por debajo del umbral compra el agente solo; por encima, lo aprueba una persona.
   approval_mode: threshold
+  approval_threshold:
+    amount: 200.00
+    currency: EUR
   idempotency:
     header: Idempotency-Key
 enums:

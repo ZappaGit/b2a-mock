@@ -84,7 +84,7 @@ Esta sección describe lo que el mock deberá poder reproducir con este negocio.
 El esquema es estricto y rechaza claves desconocidas, así que para que este caso funcione en la fase 2 hacen falta campos que hoy no existen. El diseño propuesto está en el [ADR-002](../../adr/ADR-002-acp-2026-04-17-y-alcance-del-mock.md) y aún no está confirmado:
 
 - **Existencias** por producto (`inventory`), para que `LimitedAvailability` pueda agotarse de verdad.
-- **Importe del umbral** de `approval_mode: threshold` y **caducidad** de sesión y cotización.
+- **Caducidad** configurable de sesión y cotización. Hoy la sesión caduca a los 30 minutos, fijados por el mock. El importe del umbral ya está en `checkout.approval_threshold` (200,00 €).
 - **Escenarios** con nombre, descripción, comportamiento esperado del agente y perturbaciones deterministas (por ejemplo, «el producto X se agota al completar»).
 
 El **límite de gasto no es un campo**: en ACP lo fija el cliente en `allowance.max_amount` del pago delegado y el mock lo aplica. Con la semilla fija y un reloj controlable, el mismo escenario debe dar siempre el mismo resultado.

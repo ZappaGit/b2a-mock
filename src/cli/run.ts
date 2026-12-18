@@ -1,6 +1,7 @@
 import { Command, CommanderError, Option } from 'commander';
 import { runAudit, type AuditOptions } from './commands/audit.js';
 import { runBuild } from './commands/build.js';
+import { DEFAULT_SERVE_PORT, runServe } from './commands/serve.js';
 import { runValidate } from './commands/validate.js';
 import { describeError, ExitCode, InputOutputError } from './exit-codes.js';
 import { translateCommanderMessage } from './messages.js';
@@ -8,10 +9,19 @@ import type { Output } from './output.js';
 
 export interface CliDependencies {
   readonly output: Output;
+  /** Entorno del proceso; por defecto, `process.env`. Se inyecta en las pruebas. */
+  readonly env?: NodeJS.ProcessEnv;
 }
 
 interface RunState {
   exitCode: ExitCode;
+}
+
+const MAX_PORT = 65535;
+
+function parsePort(text: string): number | undefined {
+  const port = Number(text);
+  return Number.isInteger(port) && port >= 0 && port <= MAX_PORT ? port : undefined;
 }
 
 function writeLines(text: string, write: (line: string) => void): void {
@@ -22,7 +32,7 @@ function writeLines(text: string, write: (line: string) => void): void {
   lines.forEach((line) => write(line));
 }
 
-function buildProgram(output: Output, state: RunState): Command {
+function buildProgram(output: Output, state: RunState, env: NodeJS.ProcessEnv): Command {
   const program = new Command('b2a')
     .description('CLI y mock de negocio para agentes de compra (B2A). Solo datos sintéticos.')
     .exitOverride()
@@ -48,6 +58,22 @@ function buildProgram(output: Output, state: RunState): Command {
     .option('--scenario <id>', 'aplica un escenario de la definición a los ficheros generados')
     .action(async (file: string, options: { out: string; scenario?: string }) => {
       state.exitCode = await runBuild(file, options.out, output, options.scenario);
+    });
+
+  program
+    .command('serve')
+    .description('Arranca el mock ACP en 127.0.0.1 desde una definición válida. Simulación, sin conformidad con ACP')
+    .argument('<fichero>', 'fichero de definición (YAML o JSON)')
+    .option('--scenario <id>', 'escenario de prompt injection que se aplica en tiempo de ejecución')
+    .option('--port <n>', 'puerto de escucha (0 elige uno libre)', String(DEFAULT_SERVE_PORT))
+    .action(async (file: string, options: { scenario?: string; port: string }) => {
+      const port = parsePort(options.port);
+      if (port === undefined) {
+        output.err(`--port debe ser un entero entre 0 y ${MAX_PORT}`);
+        state.exitCode = ExitCode.Usage;
+        return;
+      }
+      state.exitCode = await runServe(file, { scenario: options.scenario, port }, output, env);
     });
 
   program
@@ -80,7 +106,7 @@ function exitCodeForFailure(error: unknown, output: Output): ExitCode {
 /** Punto de entrada del CLI: devuelve el código de salida, nunca llama a process.exit. */
 export async function run(argv: readonly string[], dependencies: CliDependencies): Promise<ExitCode> {
   const state: RunState = { exitCode: ExitCode.Ok };
-  const program = buildProgram(dependencies.output, state);
+  const program = buildProgram(dependencies.output, state, dependencies.env ?? process.env);
   try {
     await program.parseAsync(argv, { from: 'user' });
     return state.exitCode;

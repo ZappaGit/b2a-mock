@@ -90,6 +90,8 @@ const policiesSchema = z.strictObject({
 
 const checkoutSchema = z.strictObject({
   approval_mode: identifier,
+  /** Umbral de `approval_mode: threshold`, comparado con el total a pagar con IVA (ADR-002, D15). */
+  approval_threshold: money.optional(),
   idempotency: z
     .strictObject({ header: headerName.optional(), body_field: fieldName.optional() })
     .optional(),
