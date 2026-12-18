@@ -38,6 +38,9 @@
 2. **Fase 2 — mock.** Catálogo, inventario, cotizaciones con caducidad, checkout y confirmación de pago delegado.
    Errores normalizados: 403 límite de gasto, 409 precio o stock cambiado, 422 consentimiento pendiente, 429 límite de
    peticiones. Semilla fija para datos deterministas. Escenarios de fallo configurables.
+   **Enmendado por [ADR-002](ADR-002-acp-2026-04-17-y-alcance-del-mock.md) (2026-12-15):** la lista de errores HTTP
+   (403, 409, 422, 429) queda sustituida por resultados neutros del núcleo y su traducción a ACP. En ACP 409 y 422
+   son errores de idempotencia, no de stock ni de consentimiento.
 3. **Fase 3 — autenticación.** Servidor de autorización mock con `client_credentials` y `authorization_code` con PKCE,
    scopes por recurso, caducidad y revocación de tokens, y firma de identidad de agente con claves rotables.
 

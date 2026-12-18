@@ -24,14 +24,19 @@ Estado: **fase 1 implementada** (núcleo, esquema y CLI). Las fases 2 y 3 siguen
 
 ## Próximos pasos (en orden)
 
-1. Fase 2: leer las especificaciones de ACP (repositorio `agentic-commerce-protocol`, carpeta `spec/`), fijar una versión y decidir cómo se intercambian ACP y UCP en el mock.
-2. Fase 2: servidor mock sobre el mismo fichero de definición. Antes de empezar, valorar mover los módulos compartidos (`exit-codes`, `format-issues`, `artifact-names`, `builtin-ids`, `safe-read`) a `src/shared/`.
-3. Abordar los seguimientos de la fase 1 (sección siguiente), sobre todo la escritura atómica de `b2a build`.
-4. Fase 3 solo después de cerrar la fase 2.
+1. ~~Fase 2: leer ACP y fijar versión.~~ Hecho en ADR-002 (lectura parcial). UCP renunciada por escrito (D18).
+2. ~~Fase 2: confirmar el modelo de escenarios y prompt injection en `b2a build`.~~ Hecho (D15–D21): sección `scenarios`, tres cargas y `b2a build --scenario`.
+3. Fase 2, primera rebanada del servidor ACP, con TDD: conversión decimal→unidades menores (redondeo, moneda en minúsculas), almacén de idempotencia (RFC §6.2–6.4), núcleo neutro y servidor `node:http` sin dependencias con `API-Version` y token desde variable de entorno. Antes, valorar mover los módulos compartidos (`exit-codes`, `format-issues`, `artifact-names`, `builtin-ids`, `safe-read`) a `src/shared/`.
+4. Fase 2, prompt injection en tiempo de ejecución: canario renderizado con el origen del mock, cuando exista el servidor. Después, el endpoint de control, la selección por `--scenario`/`--seed` en el arranque y la traza opcional (D16–D17).
+5. Fase 2, resto del modelo de escenarios: resultados `out_of_stock`, `price_changed`, `approval_required`, `rate_limited`, `payment_declined`, `authentication_required`, `expired`, `transient_error`, y la regla de moneda de `total_above`.
+6. Leer UCP antes de escribir un segundo adaptador (D18).
+7. Abordar los seguimientos de la fase 1 (sección siguiente), sobre todo la escritura atómica de `b2a build`.
+8. Fase 3 solo después de cerrar la fase 2.
 
 ## Seguimientos conocidos de la fase 1
 
 - **Escritura atómica de `b2a build`:** hoy, si un destino es de solo lectura, quedan reescritos los otros tres. Solución prevista: escribir a un temporal y renombrar, o comprobar permisos antes de escribir nada.
+- **`fulfillment: pickup` no se refleja en el JSON-LD:** el campo solo se valida contra el enum y ningún emisor lo usa, así que un producto de solo recogida (p. ej. `MOLINILLO-MANUAL` de `examples/tostadero-sintetico/`, o `DEMO-002` de `fixtures/expected/tienda-minima/`) sale con `shippingDetails` y el audit lo da por bueno. Decidir qué emitir para recogida cambia el audit (punto 4) y los ficheros esperados.
 - `b2a audit` sigue enlaces simbólicos dentro de la carpeta auditada y hay una carrera entre `stat` y la lectura. Aceptado para un CLI local.
 - Los errores inesperados salen con código 2 y sin traza. Valorar un código propio y una variable de entorno para mostrar la pila.
 - `DefinitionValidation` y `AuditPoint` admiten estados imposibles. Valorar uniones discriminadas.
@@ -71,9 +76,11 @@ Detectadas en un ejemplo real de documentación de comercio simulado:
 ## Ficheros clave
 
 - `adr/ADR-001-...md`: decisión de arquitectura.
+- `adr/ADR-002-...md`: **Aceptado en parte.** Versión fijada de ACP (`2026-04-17`, commit `7fdd78df…`). Decidido: núcleo neutro con adaptador ACP, primera entrega con `checkout_sessions` y `delegate_payment`, y servidor con `node:http` sin dependencias. Modelo de escenarios **confirmado** (D15–D19): `inventory`, umbral y caducidades, `scenarios` con perturbaciones, selección por arranque y endpoint de control, traza opcional, prompt injection con cargas de un catálogo cerrado. UCP sin leer por decisión explícita (D18). Prompt injection en `b2a build` implementada (D20–D21: tres cargas, `b2a build --scenario`, solo `product_description`). Pendiente: la vía de tiempo de ejecución, el resto de resultados del modelo y el servidor.
 - `README.md`: comandos, formato del fichero de definición, los 8 puntos de la auditoría y límites.
 - `src/schema/`: esquema Zod y reglas entre campos. `src/load/`: lectura de YAML o JSON. `src/build/`: emisores y escritura. `src/audit/`: puntos, informe y audit dinámico. `src/cli/`: comandos.
 - `tests/` (unit, integration y e2e) y `fixtures/` (definiciones válidas e inválidas, y los ficheros esperados redactados a mano).
+- `examples/`: casos de uso para personas, cada uno con `definicion.yml` y un `README.md`. `examples/tostadero-sintetico/` es el negocio de prueba para la fase 2: sus pruebas están en `tests/integration/examples-pass-audit.test.ts` y `tests/e2e/examples.e2e.test.ts`. No son fixtures: no se editan para que una prueba pase.
 - `.gitignore`: dependencias, builds, cobertura, entorno.
 
 ## Contexto para decidir

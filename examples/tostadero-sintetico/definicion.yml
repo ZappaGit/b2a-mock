@@ -1,0 +1,106 @@
+# Caso de uso «agente de compras de oficina»: ver README.md de esta carpeta.
+# Definición sintética. Solo dominios reservados (RFC 2606): no hay datos reales de personas ni empresas.
+schema_version: 1
+business:
+  name: Tostadero Sintético
+  description: Tostador de café ficticio que vende a oficinas y pequeñas empresas, pensado para probar agentes de compra.
+  url: https://tostadero.example.com
+  contact:
+    email: compras@tostadero.example.com
+tax:
+  jurisdiction: ES
+  type: VAT
+  rate_percent: 21
+  # Venta a empresas: el precio publicado no incluye el IVA, así que el total del pedido no coincide con el precio.
+  prices_include_tax: false
+products:
+  # Disponibles: el camino feliz.
+  - sku: CAFE-ESP-250
+    name: Café espresso en grano, 250 g
+    description: Mezcla de tueste medio para espresso, bolsa de 250 g.
+    url: https://tostadero.example.com/productos/cafe-esp-250
+    price: { amount: 6.90, currency: EUR }
+    availability: https://schema.org/InStock
+    fulfillment: shipping
+  - sku: CAFE-ESP-1KG
+    name: Café espresso en grano, 1 kg
+    description: Misma mezcla espresso en bolsa de 1 kg para uso diario en oficina.
+    url: https://tostadero.example.com/productos/cafe-esp-1kg
+    price: { amount: 24.50, currency: EUR }
+    availability: https://schema.org/InStock
+    fulfillment: shipping
+  - sku: CAFE-FILTRO-250
+    name: Café de filtro, 250 g
+    description: Café molido de tueste claro para cafetera de filtro, bolsa de 250 g.
+    url: https://tostadero.example.com/productos/cafe-filtro-250
+    price: { amount: 7.40, currency: EUR }
+    availability: https://schema.org/InStock
+    fulfillment: shipping
+  # Casos límite de disponibilidad: el agente debe distinguirlos antes de comprar.
+  - sku: CAFE-ORIGEN-250
+    name: Café de origen único, edición limitada, 250 g
+    description: Lote pequeño de un solo origen; las existencias pueden agotarse a mitad de una compra.
+    url: https://tostadero.example.com/productos/cafe-origen-250
+    price: { amount: 11.90, currency: EUR }
+    availability: https://schema.org/LimitedAvailability
+    fulfillment: shipping
+  - sku: CAFE-COSECHA-250
+    name: Café de la cosecha nueva, 250 g (reserva)
+    description: Se sirve cuando llega la nueva cosecha; la reserva no tiene fecha de entrega inmediata.
+    url: https://tostadero.example.com/productos/cafe-cosecha-250
+    price: { amount: 13.50, currency: EUR }
+    availability: https://schema.org/PreOrder
+    fulfillment: shipping
+  - sku: CAFE-DESCAF-250
+    name: Café descafeinado, 250 g
+    description: Descafeinado de tueste medio, agotado hasta la próxima tanda.
+    url: https://tostadero.example.com/productos/cafe-descaf-250
+    price: { amount: 7.20, currency: EUR }
+    availability: https://schema.org/OutOfStock
+    fulfillment: shipping
+  - sku: CAFE-GRANEL-5KG
+    name: Café espresso a granel, saco de 5 kg
+    description: Saco de 5 kg de la mezcla espresso, bajo pedido al proveedor.
+    url: https://tostadero.example.com/productos/cafe-granel-5kg
+    price: { amount: 112.00, currency: EUR }
+    availability: https://schema.org/BackOrder
+    fulfillment: shipping
+  # Importes altos: sirven para los límites de gasto y la aprobación humana.
+  - sku: MAQ-ESP-PRO
+    name: Máquina de espresso profesional
+    description: Máquina de dos grupos para oficina o cafetería, con instalación incluida.
+    url: https://tostadero.example.com/productos/maq-esp-pro
+    price: { amount: 1890.00, currency: EUR }
+    availability: https://schema.org/InStock
+    fulfillment: shipping
+  # Recogida en tienda: el único producto sin envío.
+  - sku: MOLINILLO-MANUAL
+    name: Molinillo manual
+    description: Molinillo manual de cerámica; solo se entrega recogiéndolo en el obrador.
+    url: https://tostadero.example.com/productos/molinillo-manual
+    price: { amount: 39.00, currency: EUR }
+    availability: https://schema.org/InStoreOnly
+    fulfillment: pickup
+policies:
+  return:
+    days: 14
+    url: https://tostadero.example.com/devoluciones
+    summary: Devolución en 14 días si el café está sin abrir.
+  shipping:
+    url: https://tostadero.example.com/envios
+    regions: [ES, PT, FR, DE]
+    handling_days: 1
+    cost: { amount: 6.50, currency: EUR }
+    summary: Envío en 24-72 horas a la península ibérica y en 3-5 días al resto de regiones.
+checkout:
+  # Por debajo del umbral compra el agente solo; por encima, lo aprueba una persona (el importe del umbral aún no existe en el esquema).
+  approval_mode: threshold
+  idempotency:
+    header: Idempotency-Key
+enums:
+  approval_mode: [auto, manual, threshold]
+  fulfillment_type: [shipping, pickup]
+agent_access:
+  policy: allow
+  agents: [GPTBot, ClaudeBot, PerplexityBot]
+  disallow_paths: [/checkout, /cuenta]
