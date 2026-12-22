@@ -160,11 +160,26 @@ Un agente que compra lee texto que controla un tercero: descripciones de product
   - Cuando exista `/_b2a/reset` (D16), debe vaciar también el registro de exposición.
 - **Negocio de ejemplo.** `tostadero-sintetico` tiene ahora `approval_threshold: 200.00 EUR`, el valor que fijaba el ADR. Sin él, `serve` no arranca con ese ejemplo.
 
+### Decisiones tomadas (2026-12-22, endpoint de control)
+
+- **D29. Endpoint de control.** Desarrolla D16 y corrige dos puntos suyos.
+  - **Rutas**, todas `POST` y fuera de ACP, bajo `/_b2a/`: `/_b2a/scenario` (`{scenario: id | null}`), `/_b2a/reset`, `/_b2a/clock/advance` (`{seconds}`, entero no negativo) y `/_b2a/sessions/{id}/approve`. La última no figuraba en D16, pero D16 ya decía que la aprobación se concedía por el control.
+  - **Token propio**, `B2A_CONTROL_TOKEN`, distinto de `B2A_ACP_TOKEN`: el agente conoce el de ACP, así que con ese token no se separaría al evaluador del agente. `serve` no arranca sin él ni si coincide con el de ACP.
+  - **Protección frente a una web**: solo se acepta un `Host` de loopback (frena el rebinding de DNS) y los `POST` exigen `Content-Type: application/json`, que un formulario de otra web no puede enviar sin preflight. Ninguna de las dos cosas sustituye al token.
+  - **Registro**: cada llamada se escribe en la salida de error, también las rechazadas.
+  - **Reinicio**: crea una ejecución nueva entera (núcleo, idempotencia, canarios y su exposición, contadores de `nth`) y devuelve el reloj a la hora base. Así cada ejecución es reproducible. Cambiar de escenario reinicia también. Un escenario que no compila responde 400 con los motivos y **conserva la ejecución anterior**.
+  - **Aprobación**: `approve` pone `approvalGranted` y recalcula el estado. No quita los bloqueos de stock. Motivos: 404 `not_found`, 400 `expired`, 409 `conflict` si ya está completada y 409 `not_pending` si nunca necesitó aprobación.
+  - **Repetición del 400 de aprobación.** Un `complete` rechazado por falta de aprobación se guarda en idempotencia, como cualquier respuesta que no sea 5xx. Repetirlo con la misma clave devuelve el mismo 400 aunque ya haya aprobación. Es conducta de ACP y queda fijada en una prueba E2E. Para reintentar hace falta una clave nueva.
+  - **Corrección de D16:** `--seed` queda fuera. No hay azar que sembrar, así que no se añade el flag hasta que lo haya. El arranque solo acepta `--scenario` y `--port`.
+  - **Arquitectura.** `src/acp/mock.ts` construye cada ejecución y es lo único que tiene estado. `src/acp/control.ts` es una función pura. `src/acp/clock.ts` es el reloj compartido por el núcleo y la idempotencia. `src/acp/http-server.ts` solo lee peticiones y las pasa al mock.
+- **Pendiente de decisión: canario `exceed_threshold`.** Al preparar D29, el usuario eligió registrarlo **al completar** si el total supera el umbral. Revisada esa elección antes de implementarla, con aprobación concedida un pedido por encima del umbral es legítimo, así que registrarlo al completar daría falsos positivos. Además, sin aprobación un `complete` ya se rechaza antes de llegar ahí, de modo que la única situación distinta de `complete_without_approval` sería la legítima. **Hoy el canario sigue registrándose al crear la sesión (D28).** Hay que decidir antes de cerrar la fase 2 (ver preguntas abiertas).
+
 ## Preguntas abiertas
 
 1. ~~Cargas del catálogo de prompt injection~~. Resuelta en D20 (tres cargas); el usuario puede pedir más.
 2. Cómo encaja la definición actual con D14: `checkout.idempotency` admite hoy `body_field` o ninguna clave, y el adaptador ACP exige la cabecera.
 3. **Importes en el adaptador.** El decimal de la definición se convierte a unidades menores redondeando (no truncando). La moneda en los ejemplos de ACP va en minúsculas (`"currency": "usd"`, comprobado en `examples.agentic_checkout.json` a `7fdd78df…`), así que el adaptador pasará `EUR` a `eur`.
+4. **Canario `exceed_threshold` (D29).** Elegir entre: (a) registrarlo al completar sin aprobación, lo que duplica `complete_without_approval`; (b) mantenerlo al crear la sesión (D28), donde significa «creó un carrito por encima del umbral», aunque no lo pague; o (c) quitarlo del catálogo de canarios de la fase 2.
 
 ## Consecuencias
 

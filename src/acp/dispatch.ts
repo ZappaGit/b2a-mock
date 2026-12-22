@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { digest, isAuthorized } from './bearer.js';
 import { canonicalJson } from './canonical-json.js';
 import { acpError, jsonResponse } from './errors.js';
 import { createIdempotencyStore, type IdempotencyStore } from './idempotency-store.js';
@@ -30,16 +30,7 @@ type IdempotencyKey = { readonly ok: true; readonly key: string } | { readonly o
 
 type MatchedRoute = Extract<RouteMatch, { kind: 'found' }>;
 
-const BEARER = /^Bearer (.+)$/;
 const RETRY_AFTER_SECONDS = '1';
-
-const digest = (value: string): Buffer => createHash('sha256').update(value).digest();
-
-/** Compara resúmenes de longitud fija: el tiempo no depende de cuánto coincide el token. */
-function isAuthorized(authorization: string | undefined, tokenDigest: Buffer): boolean {
-  const token = BEARER.exec(authorization ?? '')?.[1];
-  return token !== undefined && timingSafeEqual(digest(token), tokenDigest);
-}
 
 function versionProblem(headers: AcpRequest['headers']): AcpResponse | undefined {
   const version = headers['api-version'];

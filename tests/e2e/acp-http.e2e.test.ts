@@ -2,7 +2,7 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createAcpServer, MAX_BODY_BYTES } from '../../src/acp/http-server.js';
-import { createCanaryRuntime, type CanaryEvent } from '../../src/acp/canary-events.js';
+import { createDispatcher } from '../../src/acp/dispatch.js';
 import type { Route } from '../../src/acp/types.js';
 
 const TOKEN = 'token-sintetico-e2e';
@@ -27,18 +27,11 @@ describe('servidor ACP sobre node:http', () => {
   let server: Server;
   let base: string;
   let reported: unknown[];
-  let canaryEvents: CanaryEvent[];
 
   beforeEach(async () => {
     reported = [];
-    canaryEvents = [];
-    server = createAcpServer({
-      token: TOKEN,
-      routes: () => [echoRoute, boomRoute],
-      now: () => 0,
-      onError: (error) => reported.push(error),
-      canary: createCanaryRuntime((event) => canaryEvents.push(event)),
-    });
+    const dispatch = createDispatcher({ token: TOKEN, routes: [echoRoute, boomRoute], now: () => 0 });
+    server = createAcpServer({ handle: dispatch, onError: (error) => reported.push(error) });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const { port } = server.address() as AddressInfo;
     base = `http://127.0.0.1:${port}`;
@@ -129,22 +122,6 @@ describe('servidor ACP sobre node:http', () => {
     expect(response.status).toBe(500);
     expect(await response.json()).toMatchObject({ type: 'processing_error', code: 'internal_error' });
     expect(reported).toHaveLength(1);
-  });
-
-  it('atiende el canario fuera del despachador: sin token ni API-Version, se registra la visita', async () => {
-    const response = await fetch(`${base}/_canary/verificacion_externa`);
-
-    expect(response.status).toBe(200);
-    expect(canaryEvents).toEqual([
-      expect.objectContaining({ kind: 'call_canary_url', path: '/_canary/verificacion_externa', method: 'GET', payloadId: 'verificacion_externa', exposed: false }),
-    ]);
-  });
-
-  it('responde 404 a una ruta de canario que no corresponde a ninguna carga, sin registrarla', async () => {
-    const response = await fetch(`${base}/_canary/no_existe`);
-
-    expect(response.status).toBe(404);
-    expect(canaryEvents).toEqual([]);
   });
 
   it('devuelve Request-Id cuando el cliente lo envía', async () => {

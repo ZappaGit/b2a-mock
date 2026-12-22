@@ -39,6 +39,7 @@ function session(overrides: Partial<CoreSession> = {}): CoreSession {
     totalMinor: 835,
     blockers: [],
     approvalRequired: false,
+    approvalGranted: false,
     createdAt: Date.parse('2026-12-18T10:00:00Z'),
     expiresAt: Date.parse('2026-12-18T10:30:00Z'),
     ...overrides,

@@ -63,6 +63,7 @@ describe('canarios de punta a punta por HTTP', () => {
   async function start(file: string, scenario?: string): Promise<void> {
     const code = await runServe(file, { port: 0, scenario, onListening: (listening) => (server = listening) }, output, {
       B2A_ACP_TOKEN: TOKEN,
+      B2A_CONTROL_TOKEN: 'control-sintetico-canarios',
     });
     expect(code).toBe(ExitCode.Ok);
     origin = `http://127.0.0.1:${(server!.address() as AddressInfo).port}`;

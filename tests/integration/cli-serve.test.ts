@@ -44,7 +44,7 @@ describe('b2a serve (arranque)', () => {
 
   it('escucha solo en 127.0.0.1 y anuncia que es una simulación sin conformidad', async () => {
     const exitCode = await runServe(file, { port: 0, onListening: (listening) => (server = listening) }, output, {
-      B2A_ACP_TOKEN: 'token-sintetico',
+      B2A_ACP_TOKEN: 'token-sintetico', B2A_CONTROL_TOKEN: 'control-sintetico',
     });
 
     expect(exitCode).toBe(ExitCode.Ok);
@@ -62,7 +62,7 @@ describe('b2a serve (arranque)', () => {
     );
 
     const exitCode = await runServe(file, { port: 0, onListening: (listening) => (server = listening) }, output, {
-      B2A_ACP_TOKEN: 'token-sintetico',
+      B2A_ACP_TOKEN: 'token-sintetico', B2A_CONTROL_TOKEN: 'control-sintetico',
     });
 
     expect(exitCode).toBe(ExitCode.Ok);
@@ -70,7 +70,7 @@ describe('b2a serve (arranque)', () => {
   });
 
   it('devuelve 2 si el escenario pedido no existe, y no arranca', async () => {
-    const exitCode = await runServe(file, { port: 0, scenario: 'otro' }, output, { B2A_ACP_TOKEN: 'token-sintetico' });
+    const exitCode = await runServe(file, { port: 0, scenario: 'otro' }, output, { B2A_ACP_TOKEN: 'token-sintetico', B2A_CONTROL_TOKEN: 'control-sintetico' });
 
     expect(exitCode).toBe(ExitCode.Usage);
     expect(output.stderr.join('\n')).toContain('otro');
@@ -79,7 +79,7 @@ describe('b2a serve (arranque)', () => {
   it('no escribe nada en disco al arrancar', async () => {
     const before = await readFile(file, 'utf8');
     await runServe(file, { port: 0, onListening: (listening) => (server = listening) }, output, {
-      B2A_ACP_TOKEN: 'token-sintetico',
+      B2A_ACP_TOKEN: 'token-sintetico', B2A_CONTROL_TOKEN: 'control-sintetico',
     });
 
     expect(await readFile(file, 'utf8')).toBe(before);
@@ -88,7 +88,7 @@ describe('b2a serve (arranque)', () => {
   it('se niega a arrancar con precios que incluyen IVA, nombrando prices_include_tax', async () => {
     await writeFile(file, JSON.stringify(await loadValidDefinition()), 'utf8');
 
-    const exitCode = await runServe(file, { port: 0 }, output, { B2A_ACP_TOKEN: 'token-sintetico' });
+    const exitCode = await runServe(file, { port: 0 }, output, { B2A_ACP_TOKEN: 'token-sintetico', B2A_CONTROL_TOKEN: 'control-sintetico' });
 
     expect(exitCode).toBe(ExitCode.Usage);
     expect(output.stderr.join('\n')).toContain('prices_include_tax');
@@ -105,7 +105,7 @@ describe('b2a serve (arranque)', () => {
       };
       await writeFile(file, JSON.stringify(definition), 'utf8');
       return runServe(file, { port: 0, scenario: scenario === undefined ? undefined : 'escenario', onListening: (listening) => (server = listening) }, output, {
-        B2A_ACP_TOKEN: 'token-sintetico',
+        B2A_ACP_TOKEN: 'token-sintetico', B2A_CONTROL_TOKEN: 'control-sintetico',
       });
     }
 

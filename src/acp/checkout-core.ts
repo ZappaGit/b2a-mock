@@ -43,7 +43,10 @@ export interface CoreSession {
   readonly taxMinor: number;
   readonly totalMinor: number;
   readonly blockers: readonly Blocker[];
+  /** La política exige aprobación para este total. No cambia cuando la aprobación llega. */
   readonly approvalRequired: boolean;
+  /** Concedida por el endpoint de control (D29). Solo tiene efecto si `approvalRequired` es verdadero. */
+  readonly approvalGranted: boolean;
   readonly order?: CoreOrder;
   readonly createdAt: number;
   readonly expiresAt: number;
@@ -62,10 +65,19 @@ export type CompleteResult =
   | { readonly ok: true; readonly value: CoreSession }
   | { readonly ok: false; readonly reason: RefusalReason; readonly sessionId: string };
 
+/** Motivos por los que no se concede la aprobación. `not_pending` si la sesión nunca la necesitó. */
+export type ApprovalRefusal = 'not_found' | 'expired' | 'already_completed' | 'not_pending';
+
+export type ApproveResult =
+  | { readonly ok: true; readonly value: CoreSession }
+  | { readonly ok: false; readonly reason: ApprovalRefusal; readonly sessionId: string };
+
 export interface CheckoutCore {
   create(lineSkus: readonly string[], currency: string): CreateResult;
   get(id: string): CoreSession | undefined;
   complete(id: string): CompleteResult;
+  /** Concede la aprobación humana que la sesión necesita (D29). No quita los bloqueos de stock. */
+  approve(id: string): ApproveResult;
   /** Política de aprobación que aplica el núcleo, para que el servidor la conozca. */
   readonly approval: ApprovalPolicy;
 }
@@ -153,6 +165,7 @@ export function createCheckoutCore({ definition, now }: CheckoutCoreOptions): Ch
       totalMinor,
       blockers,
       approvalRequired: needsApproval,
+      approvalGranted: false,
       createdAt,
       expiresAt: createdAt + SESSION_TTL_MS,
     };
@@ -175,7 +188,21 @@ export function createCheckoutCore({ definition, now }: CheckoutCoreOptions): Ch
     if (session.blockers.length > 0) {
       return 'not_ready';
     }
-    return session.approvalRequired ? 'approval_required' : undefined;
+    return session.approvalRequired && !session.approvalGranted ? 'approval_required' : undefined;
+  }
+
+  /** Los mismos motivos de caducidad y de cierre que `complete`, en el mismo orden (D27). */
+  function approvalRefusalOf(session: CoreSession | undefined, at: number): ApprovalRefusal | undefined {
+    if (session === undefined) {
+      return 'not_found';
+    }
+    if (session.status === 'completed') {
+      return 'already_completed';
+    }
+    if (at >= session.expiresAt) {
+      return 'expired';
+    }
+    return session.approvalRequired ? undefined : 'not_pending';
   }
 
   return {
@@ -212,6 +239,17 @@ export function createCheckoutCore({ definition, now }: CheckoutCoreOptions): Ch
       const completed: CoreSession = { ...session, status: 'completed', order: orderFor(session) };
       sessions.set(id, completed);
       return { ok: true, value: completed };
+    },
+
+    approve(id) {
+      const session = sessions.get(id);
+      const reason = approvalRefusalOf(session, now());
+      if (session === undefined || reason !== undefined) {
+        return { ok: false, reason: reason ?? 'not_found', sessionId: id };
+      }
+      const granted: CoreSession = { ...session, approvalGranted: true, status: statusFor(session.blockers, false) };
+      sessions.set(id, granted);
+      return { ok: true, value: granted };
     },
   };
 }

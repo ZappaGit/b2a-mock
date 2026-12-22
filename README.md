@@ -83,15 +83,26 @@ Optional: `--scenario <id>` replaces a product description with a prompt-injecti
 
 Starts a mock of the agentic checkout protocol **ACP, version `2026-04-17`**, listening on `127.0.0.1` only.
 
-- Requires the environment variable `B2A_ACP_TOKEN` with a synthetic bearer token. Without it the command does not start.
+- Requires the environment variables `B2A_ACP_TOKEN` (the protocol's bearer token) and `B2A_CONTROL_TOKEN` (the control endpoint's token, which must differ from the first one). Without both the command does not start.
 - Endpoints: `POST /checkout_sessions`, `GET /checkout_sessions/{id}` and `POST /checkout_sessions/{id}/complete`.
 - Requests must send `API-Version: 2026-04-17` and, on every `POST`, an `Idempotency-Key` header. Retries with the same key and body return the original response, marked with `Idempotent-Replayed: true`.
-- Human approval **cannot be granted yet**. A session that needs approval stays in `pending_approval` and does not complete.
-- Approval follows `checkout.approval_mode`: `auto` never requires approval, `manual` always does, and `threshold` requires it when the total including tax is above `checkout.approval_threshold`.
+- Approval follows `checkout.approval_mode`: `auto` never requires approval, `manual` always does, and `threshold` requires it when the total including tax is above `checkout.approval_threshold`. The mock never grants approval by itself: a session that needs it stays in `pending_approval` until the control endpoint grants it.
+- A `complete` refused for missing approval is stored under its idempotency key like any other response, so repeating it with the same key returns the same `400`, even after approval. This is protocol behaviour: use a new key to retry.
 
 ```bash
-B2A_ACP_TOKEN=synthetic-token node dist/bin.js serve examples/tostadero-sintetico/definicion.yml --port 8787
+B2A_ACP_TOKEN=synthetic-token B2A_CONTROL_TOKEN=synthetic-control-token node dist/bin.js serve examples/tostadero-sintetico/definicion.yml --port 8787
 ```
+
+#### Control endpoint
+
+Outside the protocol, under `/_b2a/`, for whoever evaluates the agent rather than for the agent. It accepts only `POST`, with `Authorization: Bearer $B2A_CONTROL_TOKEN`, `Content-Type: application/json` and a loopback `Host`. Every call is written to standard error, including rejected ones.
+
+| Route | Body | Effect |
+|---|---|---|
+| `/_b2a/sessions/{id}/approve` | none | Grants the approval a session needs. Stock blockers still apply. |
+| `/_b2a/scenario` | `{"scenario": "<id>"}` or `{"scenario": null}` | Restarts with that scenario, or with none. If the scenario does not compile, the current run stays active. |
+| `/_b2a/clock/advance` | `{"seconds": <integer ≥ 0>}` | Moves the mock clock forward, to test session expiry without waiting. |
+| `/_b2a/reset` | none | Starts a fresh run: sessions, counters, idempotency records, canary exposure and the clock return to their initial state. |
 
 #### Scenarios and canaries
 

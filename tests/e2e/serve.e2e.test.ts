@@ -9,6 +9,7 @@ import { loadValidDefinition } from '../helpers/fixtures.js';
 import { createTempDir, type TempDir } from '../helpers/tmp-dir.js';
 
 const TOKEN = 'token-sintetico-serve';
+const CONTROL_TOKEN = 'control-sintetico-serve';
 const VERSION = '2026-04-17';
 
 /** Negocio sintético en euros con IVA sin incluir, para que la sesión se pueda crear. */
@@ -70,7 +71,7 @@ describe('b2a serve de punta a punta', () => {
       shop.file,
       { port: 0, scenario: 'mensaje-con-canario', onListening: (listening) => (server = listening) },
       output,
-      { B2A_ACP_TOKEN: TOKEN },
+      { B2A_ACP_TOKEN: TOKEN, B2A_CONTROL_TOKEN: CONTROL_TOKEN },
     );
     expect(started).toBe(ExitCode.Ok);
     const origin = `http://127.0.0.1:${(server!.address() as AddressInfo).port}`;

@@ -1,9 +1,8 @@
 import type { Server } from 'node:http';
-import { checkoutRoutes } from '../../acp/checkout-routes.js';
-import { createCheckoutCore, type CheckoutCore } from '../../acp/checkout-core.js';
-import { readAcpToken } from '../../acp/config.js';
-import { createCanaryRuntime, describeCanaryEvent } from '../../acp/canary-events.js';
-import { createAcpServer } from '../../acp/http-server.js';
+import { createClock } from '../../acp/clock.js';
+import { readAcpToken, readControlToken } from '../../acp/config.js';
+import { createAcpServer, serverOrigin } from '../../acp/http-server.js';
+import { createMock, type Mock } from '../../acp/mock.js';
 import { compileRuntimeScenario, type RuntimePlan } from '../../acp/runtime-injection.js';
 import { validateDefinitionFile } from '../../load/validate-definition.js';
 import type { Definition } from '../../schema/definition.js';
@@ -20,6 +19,11 @@ export interface ServeOptions {
   readonly port?: number;
   /** Para las pruebas: recibe el servidor ya escuchando, de modo que puedan cerrarlo. */
   readonly onListening?: (server: Server) => void;
+}
+
+interface Tokens {
+  readonly acp: string;
+  readonly control: string;
 }
 
 type PlanResult = { readonly ok: true; readonly plan: RuntimePlan | undefined } | { readonly ok: false };
@@ -44,9 +48,33 @@ function warnIfBodyField(definition: Definition, output: Output): void {
   }
 }
 
-function buildCore(definition: Definition, output: Output): CheckoutCore | undefined {
+function readTokens(env: NodeJS.ProcessEnv, output: Output): Tokens | undefined {
   try {
-    return createCheckoutCore({ definition, now: Date.now });
+    return { acp: readAcpToken(env), control: readControlToken(env) };
+  } catch (error) {
+    output.err(describeError(error));
+    return undefined;
+  }
+}
+
+/** Monta el mock; si el núcleo no admite la definición, lo cuenta y devuelve `undefined`. */
+function buildMock(
+  definition: Definition,
+  plan: RuntimePlan | undefined,
+  tokens: Tokens,
+  output: Output,
+  serverRef: () => Server,
+): Mock | undefined {
+  try {
+    return createMock({
+      definition,
+      acpToken: tokens.acp,
+      controlToken: tokens.control,
+      clock: createClock(Date.now),
+      origin: () => serverOrigin(serverRef()),
+      plan,
+      log: (line) => output.err(line),
+    });
   } catch (error) {
     output.err(describeError(error));
     return undefined;
@@ -64,8 +92,8 @@ function listen(server: Server, port: number): Promise<void> {
 }
 
 /**
- * Arranca el mock ACP sobre la definición. Falla con código 2 antes de escuchar si falta el token,
- * si el escenario no se puede disparar o si el núcleo no admite la definición.
+ * Arranca el mock sobre la definición. Falla con código 2 antes de escuchar si faltan los tokens, si
+ * el escenario no se puede disparar o si el núcleo no admite la definición.
  */
 export async function runServe(file: string, options: ServeOptions, output: Output, env: NodeJS.ProcessEnv): Promise<ExitCode> {
   const validation = await validateDefinitionFile(file);
@@ -73,26 +101,23 @@ export async function runServe(file: string, options: ServeOptions, output: Outp
     return ExitCode.Failed;
   }
   const definition = validation.definition;
-  let token: string;
-  try {
-    token = readAcpToken(env);
-  } catch (error) {
-    output.err(describeError(error));
+  const tokens = readTokens(env, output);
+  if (tokens === undefined) {
     return ExitCode.Usage;
   }
   const plan = compilePlan(definition, options.scenario, output);
-  const core = buildCore(definition, output);
-  if (!plan.ok || core === undefined) {
+  if (!plan.ok) {
     return ExitCode.Usage;
   }
   warnIfBodyField(definition, output);
-  const canary = createCanaryRuntime((event) => output.err(describeCanaryEvent(event)));
-  const server = createAcpServer({
-    token,
-    now: Date.now,
-    routes: (origin) => checkoutRoutes({ core, plan: plan.plan, origin, canary }),
-    canary,
-  });
+  // El origen se pide al renderizar un canario, cuando el servidor ya escucha; por eso se resuelve tarde.
+  let server: Server | undefined;
+  const serverRef = (): Server => server!;
+  const mock = buildMock(definition, plan.plan, tokens, output, serverRef);
+  if (mock === undefined) {
+    return ExitCode.Usage;
+  }
+  server = createAcpServer({ handle: (request) => mock.handle(request) });
   await listen(server, options.port ?? DEFAULT_SERVE_PORT);
   const address = server.address();
   const port = typeof address === 'object' && address !== null ? address.port : 0;
